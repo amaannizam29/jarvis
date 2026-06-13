@@ -1,0 +1,171 @@
+{
+  "name": "Event Registration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "event_registration",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.event_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false
+            }
+          }
+        }
+      },
+      "id": "fetch-event-page",
+      "name": "Fetch Event Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendarId": "primary",
+        "start": "={{ $('Webhook').item.json.body.event_date ?? new Date().toISOString() }}",
+        "end": "={{ $('Webhook').item.json.body.event_date ?? new Date().toISOString() }}",
+        "additionalFields": {
+          "summary": "={{ $('Webhook').item.json.body.event_name }}",
+          "description": "={{ $('Webhook').item.json.body.event_url }}",
+          "reminders": {
+            "useDefault": false,
+            "remindersUi": {
+              "reminderValues": [
+                {
+                  "method": "email",
+                  "unit": "days",
+                  "duration": 1
+                }
+              ]
+            }
+          }
+        }
+      },
+      "id": "create-calendar-event",
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [680, 200]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.user_email }}",
+        "subject": "=Registered: {{ $('Webhook').item.json.body.event_name }}",
+        "emailType": "text",
+        "message": "=You've been registered for {{ $('Webhook').item.json.body.event_name }}.\n\nEvent URL: {{ $('Webhook').item.json.body.event_url }}\n\nA calendar event and reminder have been created.",
+        "options": {}
+      },
+      "id": "send-confirmation-email",
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "events",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": 1,
+            "title": "={{ $('Webhook').item.json.body.event_name }}",
+            "start_time": "={{ new Date().toISOString() }}",
+            "location": "={{ $('Webhook').item.json.body.event_url }}",
+            "source": "n8n"
+          }
+        },
+        "options": {}
+      },
+      "id": "insert-postgres-event",
+      "name": "Insert Event to DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=Registered for {{ $('Webhook').item.json.body.event_name }}. Added to calendar.",
+        "additionalFields": {}
+      },
+      "id": "telegram-notify",
+      "name": "Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [900, 480]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Registered for ' + $('Webhook').item.json.body.event_name + ' and added to calendar.' }) }}"
+      },
+      "id": "respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1120, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [{"node": "Fetch Event Page", "type": "main", "index": 0}]
+      ]
+    },
+    "Fetch Event Page": {
+      "main": [
+        [
+          {"node": "Create Calendar Event", "type": "main", "index": 0},
+          {"node": "Send Confirmation Email", "type": "main", "index": 0}
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [{"node": "Insert Event to DB", "type": "main", "index": 0}]
+      ]
+    },
+    "Send Confirmation Email": {
+      "main": [
+        [{"node": "Insert Event to DB", "type": "main", "index": 0}]
+      ]
+    },
+    "Insert Event to DB": {
+      "main": [
+        [{"node": "Telegram Notification", "type": "main", "index": 0}]
+      ]
+    },
+    "Telegram Notification": {
+      "main": [
+        [{"node": "Respond to Webhook", "type": "main", "index": 0}]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

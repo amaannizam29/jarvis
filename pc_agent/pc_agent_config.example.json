@@ -1,0 +1,17 @@
+{
+  "_comment": "Copy to pc_agent_config.json and fill in your values.",
+  "bot_token": "YOUR_TELEGRAM_BOT_TOKEN",
+  "allowed_chat_ids": [
+    "YOUR_TELEGRAM_CHAT_ID"
+  ],
+  "nvidia_api_key": "nvapi-YOUR_KEY_HERE",
+  "steamcmd_path": "C:\\steamcmd\\steamcmd.exe",
+  "steam_username": "",
+  "search_roots": [
+    "C:\\Users\\YOUR_USERNAME\\Desktop",
+    "C:\\Users\\YOUR_USERNAME\\Documents",
+    "C:\\Users\\YOUR_USERNAME\\Downloads"
+  ],
+  "backend_url": "http://localhost:8000",
+  "machine_name": ""
+}
