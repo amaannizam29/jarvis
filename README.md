@@ -138,3 +138,5 @@ Playwright · faster-whisper · Piper · NVIDIA NIM / Groq / OpenAI / Gemini.
 project and is not affiliated with NVIDIA, Google, OpenAI, Groq, or any
 trademark holder referenced. "J.A.R.V.I.S." is used as a generic assistant name
 for a hobby project.
+
+Checkout More info and my portfolio at LaSahil.in
